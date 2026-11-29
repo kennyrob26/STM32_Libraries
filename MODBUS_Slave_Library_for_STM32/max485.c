@@ -34,7 +34,8 @@ void Max_ReceivePacketDMA(uint16_t size)
 
 void ModBus_Receive(uint16_t size)
 {
-	max485_handler.handler_mb->packet_flag = 1;
+	//max485_handler.handler_mb->packet_flag = 1;
+	max485_handler.flag = 1;
 	max485_handler.handler_mb->packet_size = size;
 
 	HAL_UARTEx_ReceiveToIdle_DMA(max485_handler.huart, max485_handler.handler_mb->buffer_rx, sizeof(max485_handler.handler_mb->buffer_rx));

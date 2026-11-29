@@ -44,7 +44,8 @@ typedef enum
 
 typedef struct
 {
-	//uint8_t (*getFlagValue)(void);
+	uint8_t (*getFlagValue)(void);
+	void (*resetFlag)(void);
 	ModBus_Error_t (*ModBus_TransmitPacket)(uint8_t *buffer, uint8_t size);
 }ModBus_Functions_t;
 

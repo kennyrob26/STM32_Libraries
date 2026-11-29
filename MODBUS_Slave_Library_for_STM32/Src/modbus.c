@@ -15,6 +15,8 @@ uint16_t crc;
 
 HAL_StatusTypeDef error;
 
+extern uint8_t flag;
+
 
 uint16_t  CRC16_calc(uint8_t *buffer, uint8_t buffer_size)
 {
@@ -44,16 +46,18 @@ uint16_t  CRC16_calc(uint8_t *buffer, uint8_t buffer_size)
 
 void ModBus_Init(MB_handler_t *handler, ModBus_Functions_t *functions)
 {
-	handler->functions.ModBus_TransmitPacket = functions->ModBus_TransmitPacket;
+	handler->functions = *functions;
+
 	/* Por enquanto não faz nada*/
 }
 
 void ModBus_Handler(MB_handler_t *handler)
 {
-	  if(handler->packet_flag == 1)
+	if(handler->functions.getFlagValue() == 1)
 	  {
 		  ModBus_HandlerPacket(handler);
-		  handler->packet_flag = 0;
+		  handler->functions.resetFlag();
+		  //handler->packet_flag = 0;
 	  }
 }
 
@@ -68,8 +72,6 @@ ModBus_Error_t ModBus_ResponseToMaster(MB_handler_t *handler, uint8_t response_o
 	handler->buffer_tx[handler->response_size] = (uint8_t)(crc16 & 0x00FF);
 	handler->buffer_tx[handler->response_size + 1] = (uint8_t)((crc16 >> 8) & 0x00FF);
 
-	//return ModBus_Transmit(handler, handler->buffer_tx, (handler->response_size + 2));
-	//return ModBus_Transmit(handler->buffer_tx, (handler->response_size + 2));
 	return handler->functions.ModBus_TransmitPacket(handler->buffer_tx, (handler->response_size + 2));
 
 }

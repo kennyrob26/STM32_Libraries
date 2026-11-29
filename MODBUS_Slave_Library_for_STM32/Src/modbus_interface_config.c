@@ -13,12 +13,24 @@ static ModBus_Error_t  port_ModBusTransmit(uint8_t *buffer, uint8_t size)
 	return ModBus_Transmit(buffer, size);
 }
 
+static uint8_t port_ModBusGetFlag()
+{
+	return Max485_GetFlag();
+}
+
+static void port_ModBusResetFlag(void)
+{
+	Max485_ResetFlag();
+}
+
 void modbus_port_init(MB_handler_t *handler)
 {
 
 	ModBus_Functions_t functions =
 	{
 			.ModBus_TransmitPacket = port_ModBusTransmit,
+			.getFlagValue = port_ModBusGetFlag,
+			.resetFlag    = port_ModBusResetFlag,
 	};
 
 	ModBus_Init(handler, &functions);

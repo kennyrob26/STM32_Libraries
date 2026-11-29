@@ -48,16 +48,15 @@ void ModBus_Init(MB_handler_t *handler, ModBus_Functions_t *functions)
 {
 	handler->functions = *functions;
 
-	/* Por enquanto não faz nada*/
 }
 
 void ModBus_Handler(MB_handler_t *handler)
 {
 	if(handler->functions.getFlagValue() == 1)
 	  {
+		  handler->functions.ModBus_ReceivePacket(handler);
 		  ModBus_HandlerPacket(handler);
 		  handler->functions.resetFlag();
-		  //handler->packet_flag = 0;
 	  }
 }
 

@@ -8,9 +8,21 @@
 #include "modbus_interface_config.h"
 #include "max485.h"
 
+#include <string.h>
+
+extern MAX_handler_t max485_handler;
+
 static ModBus_Error_t  port_ModBusTransmit(uint8_t *buffer, uint8_t size)
 {
 	return ModBus_Transmit(buffer, size);
+}
+
+static ModBus_Error_t port_ModBusReceive(MB_handler_t *handler)
+{
+	memcpy(handler->buffer_rx, max485_handler.buffer_rx, max485_handler.rx_size);
+	handler->packet_size = max485_handler.rx_size;
+
+	return MODBUS_OK;
 }
 
 static uint8_t port_ModBusGetFlag()
@@ -29,6 +41,7 @@ void modbus_port_init(MB_handler_t *handler)
 	ModBus_Functions_t functions =
 	{
 			.ModBus_TransmitPacket = port_ModBusTransmit,
+			.ModBus_ReceivePacket = port_ModBusReceive,
 			.getFlagValue = port_ModBusGetFlag,
 			.resetFlag    = port_ModBusResetFlag,
 	};

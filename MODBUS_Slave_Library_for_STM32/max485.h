@@ -29,4 +29,5 @@ void Max_HandlerConfig(	UART_HandleTypeDef* huart, GPIO_TypeDef* gpio_port, uint
 uint8_t Max485_GetFlag();
 void Max485_ResetFlag();
 
+
 #endif /* MODBUS_SLAVE_LIBRARY_FOR_STM32_MAX485_H_ */

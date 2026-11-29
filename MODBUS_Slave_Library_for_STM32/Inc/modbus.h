@@ -18,6 +18,8 @@
 #define SWAP16(x) (((x) >> 8) | ((x) << 8))
 
 
+typedef struct _MB_handler_t MB_handler_t;
+
 
 typedef enum
 {
@@ -47,6 +49,7 @@ typedef struct
 	uint8_t (*getFlagValue)(void);
 	void (*resetFlag)(void);
 	ModBus_Error_t (*ModBus_TransmitPacket)(uint8_t *buffer, uint8_t size);
+	ModBus_Error_t (*ModBus_ReceivePacket)(MB_handler_t *handler);
 }ModBus_Functions_t;
 
 
@@ -90,7 +93,7 @@ typedef struct
 }MB_packet_t;
 
 
-typedef struct
+typedef struct _MB_handler_t
 {
 	uint8_t id;
 	ModBus_Functions_t functions;
@@ -107,7 +110,7 @@ typedef struct
 	uint8_t response_size;
 
 	uint16_t packet_size;
-}MB_handler_t;
+};
 
 
 uint16_t CRC16_calc(uint8_t *buffer, uint8_t buffer_size);
@@ -118,7 +121,7 @@ void ModBus_Handler(MB_handler_t *handler);
 
 ModBus_Error_t ModBus_Transmit(uint8_t *buffer, uint8_t size);
 
-void ModBus_Receive(uint16_t size);
+//void ModBus_Receive(uint16_t size);
 
 ModBus_Error_t ModBus_FillPacketInfo(MB_handler_t *handler);
 

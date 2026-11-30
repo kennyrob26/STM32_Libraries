@@ -14,7 +14,10 @@ extern MAX_handler_t max485_handler;
 
 static ModBus_Error_t  port_ModBusTransmit(uint8_t *buffer, uint8_t size)
 {
-	return ModBus_Transmit(buffer, size);
+	//return ModBus_Transmit(buffer, size);
+	Max485_TransmitPacket(buffer, size);
+
+	return MODBUS_OK;
 }
 
 static ModBus_Error_t port_ModBusReceive(MB_handler_t *handler)
@@ -38,12 +41,12 @@ static void port_ModBusResetFlag(void)
 void modbus_port_init(MB_handler_t *handler)
 {
 
-	ModBus_Functions_t functions =
+	ModBus_Transport_t functions =
 	{
-			.ModBus_TransmitPacket = port_ModBusTransmit,
-			.ModBus_ReceivePacket = port_ModBusReceive,
-			.getFlagValue = port_ModBusGetFlag,
-			.resetFlag    = port_ModBusResetFlag,
+			.TransmitPacket = port_ModBusTransmit,
+			.ReceivePacket = port_ModBusReceive,
+			.GetFlag = port_ModBusGetFlag,
+			.ResetFlag    = port_ModBusResetFlag,
 	};
 
 	ModBus_Init(handler, &functions);

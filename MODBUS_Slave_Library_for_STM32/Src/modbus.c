@@ -44,19 +44,19 @@ uint16_t  CRC16_calc(uint8_t *buffer, uint8_t buffer_size)
     return buffer_crc;
 }
 
-void ModBus_Init(MB_handler_t *handler, ModBus_Functions_t *functions)
+void ModBus_Init(MB_handler_t *handler, ModBus_Transport_t *functions)
 {
-	handler->functions = *functions;
+	handler->transport = *functions;
 
 }
 
 void ModBus_Handler(MB_handler_t *handler)
 {
-	if(handler->functions.getFlagValue() == 1)
+	if(handler->transport.GetFlag() == 1)
 	  {
-		  handler->functions.ModBus_ReceivePacket(handler);
+		  handler->transport.ReceivePacket(handler);
 		  ModBus_HandlerPacket(handler);
-		  handler->functions.resetFlag();
+		  handler->transport.ResetFlag();
 	  }
 }
 
@@ -71,7 +71,7 @@ ModBus_Error_t ModBus_ResponseToMaster(MB_handler_t *handler, uint8_t response_o
 	handler->buffer_tx[handler->response_size] = (uint8_t)(crc16 & 0x00FF);
 	handler->buffer_tx[handler->response_size + 1] = (uint8_t)((crc16 >> 8) & 0x00FF);
 
-	return handler->functions.ModBus_TransmitPacket(handler->buffer_tx, (handler->response_size + 2));
+	return handler->transport.TransmitPacket(handler->buffer_tx, (handler->response_size + 2));
 
 }
 

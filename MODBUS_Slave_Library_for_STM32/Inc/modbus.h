@@ -78,6 +78,18 @@ typedef struct
 
 typedef struct
 {
+	uint8_t 	*coils;
+	uint16_t 	coils_size;
+	uint8_t 	*discrete_inputs;
+	uint16_t 	discrete_inputs_size;
+	uint16_t 	*holding_registers;
+	uint16_t 	holding_registers_size;
+	uint16_t 	*input_registers;
+	uint16_t 	input_registers_size;
+}ModBus_Table_t;
+
+typedef struct
+{
 	uint8_t 			slave_id;
 	ModBus_Packet_FC_t 	function_code;
 	uint8_t 			start_addres[2];
@@ -103,6 +115,8 @@ typedef struct _MB_handler_t
 	uint32_t 					last_time;
 	ModBus_Packet_Parsed_t 		packet_info;
 	ModBus_Registers_Table_t 	table;
+
+	ModBus_Table_t              table2;
 
 	uint8_t 					packet_flag;
 

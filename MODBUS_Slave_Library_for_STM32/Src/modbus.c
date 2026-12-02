@@ -440,6 +440,10 @@ void ModBus_MountReceivedPacket(MB_handler_t *handler/*, MB_packet_t *packet_inf
 	}
 }
 
+void ModBus_NewTabele(ModBus_Table_t *table)
+{
+
+}
 
 
 

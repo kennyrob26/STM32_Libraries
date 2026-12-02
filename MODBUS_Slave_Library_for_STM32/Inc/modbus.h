@@ -19,6 +19,9 @@
 #define SWAP16(x) (((x) >> 8) | ((x) << 8))
 
 
+
+
+
 typedef struct _MB_handler_t MB_handler_t;
 
 
@@ -116,8 +119,6 @@ typedef struct _MB_handler_t
 	ModBus_Packet_Parsed_t 		packet_info;
 	ModBus_Registers_Table_t 	table;
 
-	ModBus_Table_t              table2;
-
 	uint8_t 					packet_flag;
 
 	uint8_t 					buffer_rx[BUFFER_RX_SIZE];
@@ -141,7 +142,38 @@ ModBus_Error_t ModBus_ValidadeCRC(MB_handler_t *handler);
 ModBus_Error_t ModBus_ExecuteFC(MB_handler_t *handler);
 void ModBus_HandlerPacket(MB_handler_t *handler);
 
-void ModBus_MountReceivedPacket(MB_handler_t *handler/*, MB_packet_t *packet_info*//*,  uint8_t size, MB_Buffer_t *buffer_rx*/);
+void ModBus_MountReceivedPacket(MB_handler_t *handler);
+
+
+#define MODBUS_NEW_TABLE(tb_name, coils_n, discret_inputs_n, holding_registers_n, input_registers_n) 				\
+	static uint8_t  name##_coils[coils_n];																			\
+	static uint8_t  name##_discret_inputs[discret_inputs_n];														\
+	static uint16_t name##_holding_registers[holding_registers_n];													\
+	static uint16_t name##_input_registers[input_registers_n];														\
+	ModBus_Table_t name = {																						    \
+		.coils					= name##_coils,																		\
+		.coils_size				= coils_n,																			\
+		.discrete_inputs	 	= name##_discret_inputs,															\
+		.discrete_inputs_size   = discret_inputs_n,																	\
+		.holding_registers      = name##_holding_registers,															\
+		.holding_registers_size = holding_registers_n,																\
+		.input_registers 		= name##_input_registers,															\
+		.input_registers_size   = input_registers_n,																\
+	}																												\
+
 
 
 #endif /* MODBUS_MODBUS_H_ */
+
+
+
+
+
+
+
+
+
+
+
+
+

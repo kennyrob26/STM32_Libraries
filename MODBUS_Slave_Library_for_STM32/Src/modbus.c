@@ -44,9 +44,10 @@ uint16_t  CRC16_calc(uint8_t *buffer, uint8_t buffer_size)
     return buffer_crc;
 }
 
-void ModBus_Init(MB_handler_t *handler, ModBus_Transport_t *functions)
+void ModBus_Init(MB_handler_t *handler, ModBus_Transport_t *functions, ModBus_Table_t *table)
 {
 	handler->transport = *functions;
+	handler->table    = *table;
 
 }
 
@@ -122,7 +123,7 @@ ModBus_Error_t ModBus_ValidadeCRC(MB_handler_t *handler)
 	}
 }
 
-void ModBus_ReadTable(MB_handler_t *handler)
+ModBus_Error_t ModBus_ReadTable(MB_handler_t *handler)
 {
 	handler->packet_info.quantity = calc_quantity(handler->buffer_rx);
 
@@ -194,6 +195,8 @@ void ModBus_ReadTable(MB_handler_t *handler)
 	}
 
 	handler->response_size = response_size;
+
+	return MODBUS_OK;
 }
 
 
@@ -202,53 +205,74 @@ ModBus_Error_t ModBus_ExecuteFC(MB_handler_t *handler)
 	if(handler == NULL)
 		return MODBUS_ERROR_HANDLER_NOT_DEFINED;
 
+	uint16_t start_address;
+	uint16_t quantity;
+
+	ModBus_Error_t error = MODBUS_OK;
+
 	switch (handler->packet_info.function_code)
 	{
 		case FC01:
 		case FC02:
 		case FC03:
 		case FC04:
-			ModBus_ReadTable(handler);
+			error = ModBus_ReadTable(handler);
 		break;
 
 		case FC05:
-			if(handler->packet_info.start_address < sizeof(handler->table.coils))
-				handler->table.coils[handler->packet_info.start_address] = handler->buffer_rx[4];
-
-
-			handler->response_size = 6;
-			memcpy(handler->buffer_tx, handler->buffer_rx, handler->response_size);
-
-		break;
-
-		case FC06:
-			if(handler->packet_info.start_address < sizeof(handler->table.holding_registers))
+			if(handler->table.coils == NULL || handler->packet_info.start_address >= handler->table.coils_size)
 			{
-				handler->table.holding_registers[handler->packet_info.start_address] = (handler->buffer_rx[4] << 8);
-				handler->table.holding_registers[handler->packet_info.start_address] |= handler->buffer_rx[5];
+				error = MODBUS_ERROR_INVALID_TABLE_INDEX;
+				break;
 			}
 
+			handler->table.coils[handler->packet_info.start_address] = handler->buffer_rx[4];
+
+
 			handler->response_size = 6;
 			memcpy(handler->buffer_tx, handler->buffer_rx, handler->response_size);
+
+			error = MODBUS_OK;
+
+		break;
+		case FC06:
+			if(handler->table.holding_registers == NULL || handler->packet_info.start_address >= handler->table.holding_registers_size)
+			{
+				error = MODBUS_ERROR_INVALID_TABLE_INDEX;
+				break;
+			}
+
+			handler->table.holding_registers[handler->packet_info.start_address] = (handler->buffer_rx[4] << 8);
+			handler->table.holding_registers[handler->packet_info.start_address] |= handler->buffer_rx[5];
+
+			handler->response_size = 6;
+			memcpy(handler->buffer_tx, handler->buffer_rx, handler->response_size);
+
+			error = MODBUS_OK;
 
 		break;
 
 		case FC15:
+
+
 			handler->packet_info.quantity = calc_quantity(handler->buffer_rx);
 			handler->packet_info.byte_count = handler->buffer_rx[6];
 
-			uint8_t mask;
+			start_address = handler->packet_info.start_address;
+			quantity      = handler->packet_info.quantity;
 
-			for(uint16_t j=0; j<handler->packet_info.byte_count; j++)
+			if(handler->table.coils == NULL || (start_address + quantity) > handler->table.coils_size)
 			{
-				uint16_t index = handler->packet_info.start_address + (j * 8);
+				error = MODBUS_ERROR_INVALID_TABLE_INDEX;
+				break;
+			}
 
-				for(uint16_t i=0; i<8; i++)
-				{
-					mask = (1<<i);
+			for (uint16_t bit = 0; bit < quantity; bit++)
+			{
+				uint8_t byte_idx = bit / 8;
+				uint8_t bit_mask = (1 << (bit % 8));
 
-					handler->table.coils[index + i]  = ((handler->buffer_rx[j+7] & mask) > 0);
-				}
+				handler->table.coils[start_address + bit] = ((handler->buffer_rx[7 + byte_idx] & bit_mask) != 0) ? 1 : 0;
 			}
 
 			handler->response_size = 6;
@@ -260,25 +284,33 @@ ModBus_Error_t ModBus_ExecuteFC(MB_handler_t *handler)
 			handler->packet_info.quantity = calc_quantity(handler->buffer_rx);
 			handler->packet_info.byte_count = handler->buffer_rx[6];
 
-			for(uint8_t i=0; i<handler->packet_info.quantity; i++)
-			{
-				uint8_t high_byte_index = (i * 2) + 3;
-				uint8_t low_byte_index  = high_byte_index + 1;
+			start_address = handler->packet_info.start_address;
+			quantity      = handler->packet_info.quantity;
 
-				handler->table.holding_registers[handler->packet_info.start_address + i]  = ((handler->buffer_rx[high_byte_index + 4]) << 8);
-				handler->table.holding_registers[handler->packet_info.start_address + i]  |= (handler->buffer_rx[low_byte_index  + 4]);
+			if(handler->table.holding_registers == NULL || (start_address + quantity) > handler->table.holding_registers_size)
+			{
+				error = MODBUS_ERROR_INVALID_TABLE_INDEX;
+				break;
+			}
+
+			for (uint16_t i = 0; i < quantity; i++)
+			{
+			    uint16_t data_idx = 7 + (i * 2);
+			    handler->table.holding_registers[start_address + i] =
+			        ((uint16_t)handler->buffer_rx[data_idx] << 8) | handler->buffer_rx[data_idx + 1];
 			}
 
 			handler->response_size = 6;
 			memcpy(handler->buffer_tx, handler->buffer_rx, handler->response_size);
 
 		break;
+
 		default:
 			break;
 	}
 
 
-	return MODBUS_OK;
+	return error;
 }
 
 
@@ -370,7 +402,7 @@ void ModBus_MountReceivedPacket(MB_handler_t *handler/*, MB_packet_t *packet_inf
 			break;
 
 			case FC05:
-				if(handler->packet_info.start_address < sizeof(handler->table.coils))
+				if(handler->packet_info.start_address < handler->table.coils_size)
 					handler->table.coils[handler->packet_info.start_address] = handler->buffer_rx[4];
 
 

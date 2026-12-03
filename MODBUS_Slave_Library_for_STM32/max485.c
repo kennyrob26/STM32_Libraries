@@ -26,7 +26,7 @@ void Max_HandlerConfig(	UART_HandleTypeDef* huart, GPIO_TypeDef* gpio_port, uint
 void Max485_ReceivePacket(uint16_t size)
 {
 	max485_handler.flag = 1;
-	max485_handler.handler_mb->packet_size = size;
+	//max485_handler.handler_mb->packet_size = size;
 	max485_handler.rx_size = size;
 
 	HAL_UARTEx_ReceiveToIdle_DMA(max485_handler.huart, max485_handler.buffer_rx, sizeof(max485_handler.buffer_rx));

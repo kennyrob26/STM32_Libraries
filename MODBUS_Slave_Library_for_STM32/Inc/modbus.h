@@ -45,6 +45,9 @@ typedef enum
 	MODBUS_ERROR_HANDLER_NOT_DEFINED 	= 2,
 	MODBUS_ERROR_PACKET_MOUNT           = 3,
 	MODBUS_ERROR_CRC_INVALID            = 4,
+	MODBUS_ERROR_TABLE_NOT_DEFINED      = 5,
+	MODBUS_ERROR_INVALID_TABLE_INDEX    = 6,
+	MODBUS_ERROR_INVALID_FC				= 7,
 
 }ModBus_Error_t;
 
@@ -68,16 +71,6 @@ typedef struct
 	ModBus_Error_t (*TransmitPacket)(uint8_t *buffer, uint8_t size);
 	ModBus_Error_t (*ReceivePacket)(MB_handler_t *handler);
 }ModBus_Transport_t;
-
-
-typedef struct
-{
-	uint8_t  coils[50];               //FC01
-	uint8_t  discrete_inputs[50];     //FC02
-	uint16_t holding_registers[25];	  //FC03
-	uint16_t input_registers[25];     //FC04
-}ModBus_Registers_Table_t;
-
 
 typedef struct
 {
@@ -117,7 +110,8 @@ typedef struct _MB_handler_t
 
 	uint32_t 					last_time;
 	ModBus_Packet_Parsed_t 		packet_info;
-	ModBus_Registers_Table_t 	table;
+
+	ModBus_Table_t              table;
 
 	uint8_t 					packet_flag;
 
@@ -132,34 +126,35 @@ typedef struct _MB_handler_t
 
 uint16_t CRC16_calc(uint8_t *buffer, uint8_t buffer_size);
 
-void ModBus_Init(MB_handler_t *handler, ModBus_Transport_t *functions);
+void ModBus_Init(MB_handler_t *handler, ModBus_Transport_t *functions, ModBus_Table_t *table);
 
 void ModBus_Handler(MB_handler_t *handler);
 
 ModBus_Error_t ModBus_FillPacketInfo(MB_handler_t *handler);
 
 ModBus_Error_t ModBus_ValidadeCRC(MB_handler_t *handler);
+ModBus_Error_t ModBus_ReadTable(MB_handler_t *handler);
 ModBus_Error_t ModBus_ExecuteFC(MB_handler_t *handler);
 void ModBus_HandlerPacket(MB_handler_t *handler);
 
 void ModBus_MountReceivedPacket(MB_handler_t *handler);
 
 
-#define MODBUS_NEW_TABLE(tb_name, coils_n, discret_inputs_n, holding_registers_n, input_registers_n) 				\
-	static uint8_t  name##_coils[coils_n];																			\
-	static uint8_t  name##_discret_inputs[discret_inputs_n];														\
-	static uint16_t name##_holding_registers[holding_registers_n];													\
-	static uint16_t name##_input_registers[input_registers_n];														\
-	ModBus_Table_t name = {																						    \
-		.coils					= name##_coils,																		\
-		.coils_size				= coils_n,																			\
-		.discrete_inputs	 	= name##_discret_inputs,															\
-		.discrete_inputs_size   = discret_inputs_n,																	\
-		.holding_registers      = name##_holding_registers,															\
-		.holding_registers_size = holding_registers_n,																\
-		.input_registers 		= name##_input_registers,															\
-		.input_registers_size   = input_registers_n,																\
-	}																												\
+#define MODBUS_NEW_TABLE(name, coils_n, discret_inputs_n, holding_registers_n, input_registers_n) 				\
+	static uint8_t  name##_coils[((coils_n) > 0) ? (coils_n) : 1];												\
+	static uint8_t  name##_discret_inputs[((discret_inputs_n) > 0) ? (discret_inputs_n) : 1];					\
+	static uint16_t name##_holding_registers[((holding_registers_n) > 0) ? holding_registers_n : 1];			\
+	static uint16_t name##_input_registers[((input_registers_n) > 0) ? input_registers_n : 1];					\
+	ModBus_Table_t name = {																					    \
+		.coils					= ((coils_n) > 0) ? (name##_coils) : NULL,										\
+		.coils_size				= (coils_n),																	\
+		.discrete_inputs	 	= ((discret_inputs_n) > 0) ? name##_discret_inputs : NULL,						\
+		.discrete_inputs_size   = (discret_inputs_n),															\
+		.holding_registers      = ((holding_registers_n) > 0) ? name##_holding_registers : NULL,				\
+		.holding_registers_size = (holding_registers_n),														\
+		.input_registers 		= ((input_registers_n) > 0) ? name##_input_registers : NULL,					\
+		.input_registers_size   = (input_registers_n),															\
+	}																											\
 
 
 

@@ -38,7 +38,7 @@ static void port_ModBusResetFlag(void)
 	Max485_ResetFlag();
 }
 
-void modbus_port_init(MB_handler_t *handler)
+void modbus_port_init(MB_handler_t *handler, ModBus_Table_t *table)
 {
 
 	ModBus_Transport_t functions =
@@ -49,6 +49,6 @@ void modbus_port_init(MB_handler_t *handler)
 			.ResetFlag    = port_ModBusResetFlag,
 	};
 
-	ModBus_Init(handler, &functions);
+	ModBus_Init(handler, &functions, table);
 
 }

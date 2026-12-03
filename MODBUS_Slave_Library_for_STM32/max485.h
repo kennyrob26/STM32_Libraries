@@ -17,7 +17,6 @@ typedef struct
 	GPIO_TypeDef* gpio_port;
 	uint16_t gpio_pin;
 
-	MB_handler_t *handler_mb;
 	uint8_t buffer_rx[50];
 	uint8_t rx_size;
 

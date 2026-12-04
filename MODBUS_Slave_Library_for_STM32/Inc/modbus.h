@@ -53,6 +53,17 @@ typedef enum
 
 typedef enum
 {
+	MODBUS_ERR_CODE_ILLEGAL_FUNCTION	= 0x01,
+	MODBUS_ERR_CODE_ILLEGAL_ADDRESS		= 0x02,
+	MODBUS_ERR_CODE_ILLEGAL_VALUE       = 0x03,
+	MODBUS_ERR_CODE_SLAVE_FAILURE       = 0x04,
+	MODBUS_ERR_CODE_ACKNOWLEDGE         = 0x05,
+	MODBUS_ERR_CODE_SLAVE_BUSY          = 0x06,
+	MODUBS_ERR_CODE_MEMORY_PARTY        = 0x08,
+}ModBus_Error_Code_t;
+
+typedef enum
+{
 	FC01 = 0x01,			//Read Coils
 	FC02 = 0x02,			//Read Discrete inputs
 	FC03 = 0x03,			//Read Holding Registers
@@ -129,7 +140,7 @@ uint16_t CRC16_calc(uint8_t *buffer, uint8_t buffer_size);
 void ModBus_Init(MB_handler_t *handler, ModBus_Transport_t *functions, ModBus_Table_t *table);
 
 void ModBus_Handler(MB_handler_t *handler);
-
+ModBus_Error_t ModBus_ResponseToMaster(MB_handler_t *handler, ModBus_Error_t response_ok);
 ModBus_Error_t ModBus_FillPacketInfo(MB_handler_t *handler);
 
 ModBus_Error_t ModBus_ValidadeCRC(MB_handler_t *handler);

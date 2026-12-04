@@ -62,17 +62,43 @@ void ModBus_Handler(MB_handler_t *handler)
 }
 
 
-ModBus_Error_t ModBus_ResponseToMaster(MB_handler_t *handler, uint8_t response_ok)
+ModBus_Error_t ModBus_ResponseToMaster(MB_handler_t *handler, ModBus_Error_t response_ok)
 {
 	if(handler == NULL)
 		return MODBUS_ERROR_HANDLER_NOT_DEFINED;
 
-	uint16_t crc16 = CRC16_calc(handler->buffer_tx, handler->response_size);
+	uint16_t crc16;
 
-	handler->buffer_tx[handler->response_size] = (uint8_t)(crc16 & 0x00FF);
-	handler->buffer_tx[handler->response_size + 1] = (uint8_t)((crc16 >> 8) & 0x00FF);
+	switch (response_ok)
+	{
+		case MODBUS_OK:
+			crc16 = CRC16_calc(handler->buffer_tx, handler->response_size);
 
-	return handler->transport.TransmitPacket(handler->buffer_tx, (handler->response_size + 2));
+			handler->buffer_tx[handler->response_size] = (uint8_t)(crc16 & 0x00FF);
+			handler->buffer_tx[handler->response_size + 1] = (uint8_t)((crc16 >> 8) & 0x00FF);
+
+			return handler->transport.TransmitPacket(handler->buffer_tx, (handler->response_size + 2));
+
+			break;
+		case MODBUS_ERROR_INVALID_TABLE_INDEX:
+			handler->response_size = 3;
+
+			handler->buffer_tx[0] = handler->id;
+			handler->buffer_tx[1] = (handler->packet_info.function_code + 0x80);
+			handler->buffer_tx[2] = MODBUS_ERR_CODE_ILLEGAL_ADDRESS;
+
+			crc16 = CRC16_calc(handler->buffer_tx, handler->response_size);
+
+			handler->buffer_tx[handler->response_size] = (uint8_t)(crc16 & 0x00FF);
+			handler->buffer_tx[handler->response_size + 1] = (uint8_t)((crc16 >> 8) & 0x00FF);
+
+			return handler->transport.TransmitPacket(handler->buffer_tx, (handler->response_size + 2));
+		break;
+		default:
+			break;
+	}
+
+
 
 }
 
@@ -226,7 +252,7 @@ ModBus_Error_t ModBus_ExecuteFC(MB_handler_t *handler)
 				break;
 			}
 
-			handler->table.coils[handler->packet_info.start_address] = handler->buffer_rx[4];
+			handler->table.coils[handler->packet_info.start_address] = (handler->buffer_rx[4] > 0) ? 1 : 0;
 
 
 			handler->response_size = 6;
@@ -306,6 +332,7 @@ ModBus_Error_t ModBus_ExecuteFC(MB_handler_t *handler)
 		break;
 
 		default:
+			error = MODBUS_ERROR_INVALID_FC;
 			break;
 	}
 
@@ -364,15 +391,19 @@ void ModBus_HandlerPacket(MB_handler_t *handler)
 
 			case MODBUS_HANDLER_EXECUTE_FC:
 				error = ModBus_ExecuteFC(handler);
+
+				status_handler = MODBUS_HANDLER_RESPONSE_TO_MASTER;
+				/*
 				if(error == MODBUS_OK)
 					status_handler = MODBUS_HANDLER_RESPONSE_TO_MASTER;
 				else
 					status_handler = MODBUS_HANDLER_ERROR;
+				*/
 
 				break;
 
 			case MODBUS_HANDLER_RESPONSE_TO_MASTER:
-				error = ModBus_ResponseToMaster(handler, 1);
+				error = ModBus_ResponseToMaster(handler, error);
 
 				if(error == MODBUS_OK)
 					status_handler = MODBUS_HANDLER_FINISHED;
@@ -387,6 +418,7 @@ void ModBus_HandlerPacket(MB_handler_t *handler)
 
 void ModBus_MountReceivedPacket(MB_handler_t *handler/*, MB_packet_t *packet_info*/)
 {
+	ModBus_Error_t error = MODBUS_OK;
 
 	ModBus_FillPacketInfo(handler);
 
@@ -404,6 +436,8 @@ void ModBus_MountReceivedPacket(MB_handler_t *handler/*, MB_packet_t *packet_inf
 			case FC05:
 				if(handler->packet_info.start_address < handler->table.coils_size)
 					handler->table.coils[handler->packet_info.start_address] = handler->buffer_rx[4];
+				else
+					error = MODBUS_ERROR_INVALID_TABLE_INDEX;
 
 
 				handler->response_size = 6;
@@ -417,6 +451,8 @@ void ModBus_MountReceivedPacket(MB_handler_t *handler/*, MB_packet_t *packet_inf
 					handler->table.holding_registers[handler->packet_info.start_address] = (handler->buffer_rx[4] << 8);
 					handler->table.holding_registers[handler->packet_info.start_address] |= handler->buffer_rx[5];
 				}
+				else
+					error = MODBUS_ERROR_INVALID_TABLE_INDEX;
 
 				handler->response_size = 6;
 				memcpy(handler->buffer_tx, handler->buffer_rx, handler->response_size);
@@ -467,7 +503,7 @@ void ModBus_MountReceivedPacket(MB_handler_t *handler/*, MB_packet_t *packet_inf
 				break;
 		}
 
-		ModBus_ResponseToMaster(handler, 1);
+		ModBus_ResponseToMaster(handler, error);
 
 	}
 }

@@ -8,6 +8,9 @@
 #ifndef MODBUS_SLAVE_LIBRARY_FOR_STM32_INC_MODBUS_INTERFACE_CONFIG_H_
 #define MODBUS_SLAVE_LIBRARY_FOR_STM32_INC_MODBUS_INTERFACE_CONFIG_H_
 
+#define BUFFER_TX_SIZE 50
+#define BUFFER_RX_SIZE 50
+
 #include "modbus.h"
 #include "max485.h"
 #include <string.h>

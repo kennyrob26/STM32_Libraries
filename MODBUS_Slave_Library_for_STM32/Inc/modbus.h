@@ -15,14 +15,21 @@
 
 #define CRC16_POLYNOMINAL 0xA001
 
+#define MODBUS_MAX_PACKET_SIZE  256
+
 #ifndef BUFFER_TX_SIZE
-#define BUFFER_TX_SIZE 50
+	#define BUFFER_TX_SIZE MODBUS_MAX_PACKET_SIZE
+#elif 	(BUFFER_TX_SIZE > MODBUS_MAX_PACKET_SIZE)
+	#undef BUFFER_TX_SIZE
+	#define BUFFER_TX_SIZE MODBUS_MAX_PACKET_SIZE
 #endif
 
 #ifndef BUFFER_RX_SIZE
-#define BUFFER_RX_SIZE 50
+	#define BUFFER_RX_SIZE MODBUS_MAX_PACKET_SIZE
+#elif 	(BUFFER_RX_SIZE > MODBUS_MAX_PACKET_SIZE)
+	#undef BUFFER_RX_SIZE
+	#define BUFFER_TX_SIZE MODBUS_MAX_PACKET_SIZE
 #endif
-
 
 #define HANDLER_TIMEOUT 2000
 
@@ -179,6 +186,8 @@ void ModBus_MountReceivedPacket(MB_handler_t *handler);
 		.input_registers_size   = (input_registers_n),															\
 	}																											\
 
+#define MODBUS_TABLE_SIZE(table)  ((table)->coils_size + (table)->discrete_inputs_size + (table)->holding_registers_size + (table)->input_registers_size)
+																										\
 
 
 #endif /* MODBUS_MODBUS_H_ */

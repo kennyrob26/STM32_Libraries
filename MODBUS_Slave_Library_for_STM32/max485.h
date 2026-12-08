@@ -8,6 +8,7 @@
 #ifndef MODBUS_SLAVE_LIBRARY_FOR_STM32_MAX485_H_
 #define MODBUS_SLAVE_LIBRARY_FOR_STM32_MAX485_H_
 
+#include "stm32f4xx_hal.h"
 #include "modbus.h"
 
 

@@ -6,9 +6,6 @@
  */
 
 #include "modbus_interface_config.h"
-#include "max485.h"
-
-#include <string.h>
 
 extern MAX_handler_t max485_handler;
 
@@ -38,15 +35,21 @@ static void port_ModBusResetFlag(void)
 	Max485_ResetFlag();
 }
 
+static uint32_t port_ModBusGetTime(void)
+{
+	return HAL_GetTick();
+}
+
 void modbus_port_init(MB_handler_t *handler, ModBus_Table_t *table)
 {
 
-	ModBus_Transport_t functions =
+	ModBus_Port_t functions =
 	{
 			.TransmitPacket = port_ModBusTransmit,
-			.ReceivePacket = port_ModBusReceive,
-			.GetFlag = port_ModBusGetFlag,
-			.ResetFlag    = port_ModBusResetFlag,
+			.ReceivePacket 	= port_ModBusReceive,
+			.GetFlag		= port_ModBusGetFlag,
+			.ResetFlag    	= port_ModBusResetFlag,
+			.GetTime      	= port_ModBusGetTime,
 	};
 
 	ModBus_Init(handler, &functions, table);

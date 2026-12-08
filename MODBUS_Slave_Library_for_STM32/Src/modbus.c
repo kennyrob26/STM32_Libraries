@@ -6,19 +6,13 @@
  */
 
 #include "modbus.h"
-#include "string.h"
 
 
-#define CRC16_POLYNOMINAL 0xA001
-
-uint16_t crc;
-
-HAL_StatusTypeDef error;
-
-extern uint8_t flag;
 
 
-uint16_t  CRC16_calc(uint8_t *buffer, uint8_t buffer_size)
+
+
+uint16_t CRC16_calc(uint8_t *buffer, uint8_t buffer_size)
 {
     uint16_t buffer_crc = 0xFFFF;
     uint8_t last_bit = 0;
@@ -44,20 +38,20 @@ uint16_t  CRC16_calc(uint8_t *buffer, uint8_t buffer_size)
     return buffer_crc;
 }
 
-void ModBus_Init(MB_handler_t *handler, ModBus_Transport_t *functions, ModBus_Table_t *table)
+void ModBus_Init(MB_handler_t *handler, ModBus_Port_t *functions, ModBus_Table_t *table)
 {
-	handler->transport = *functions;
+	handler->port = *functions;
 	handler->table    = *table;
 
 }
 
 void ModBus_Handler(MB_handler_t *handler)
 {
-	if(handler->transport.GetFlag() == 1)
+	if(handler->port.GetFlag() == 1)
 	  {
-		  handler->transport.ReceivePacket(handler);
+		  handler->port.ReceivePacket(handler);
 		  ModBus_HandlerPacket(handler);
-		  handler->transport.ResetFlag();
+		  handler->port.ResetFlag();
 	  }
 }
 
@@ -77,7 +71,7 @@ ModBus_Error_t ModBus_ResponseToMaster(MB_handler_t *handler, ModBus_Error_t res
 			handler->buffer_tx[handler->response_size] = (uint8_t)(crc16 & 0x00FF);
 			handler->buffer_tx[handler->response_size + 1] = (uint8_t)((crc16 >> 8) & 0x00FF);
 
-			return handler->transport.TransmitPacket(handler->buffer_tx, (handler->response_size + 2));
+			return handler->port.TransmitPacket(handler->buffer_tx, (handler->response_size + 2));
 
 			break;
 		case MODBUS_ERROR_INVALID_TABLE_INDEX:
@@ -92,7 +86,7 @@ ModBus_Error_t ModBus_ResponseToMaster(MB_handler_t *handler, ModBus_Error_t res
 			handler->buffer_tx[handler->response_size] = (uint8_t)(crc16 & 0x00FF);
 			handler->buffer_tx[handler->response_size + 1] = (uint8_t)((crc16 >> 8) & 0x00FF);
 
-			return handler->transport.TransmitPacket(handler->buffer_tx, (handler->response_size + 2));
+			return handler->port.TransmitPacket(handler->buffer_tx, (handler->response_size + 2));
 		break;
 		default:
 			break;
@@ -346,11 +340,12 @@ void ModBus_HandlerPacket(MB_handler_t *handler)
 	ModBus_ReceivePacket_t status_handler = MODBUS_HANDLER_CHECK_ID;
 	ModBus_Error_t error;
 
-	handler->last_time = HAL_GetTick();
+	//handler->last_time = HAL_GetTick();
+	handler->last_time = handler->port.GetTime();
 
 	while(status_handler != MODBUS_HANDLER_FINISHED && status_handler != MODBUS_HANDLER_ERROR)
 	{
-		if((HAL_GetTick() - handler->last_time) >= HANDLER_TIMEOUT)
+		if((handler->port.GetTime() - handler->last_time) >= HANDLER_TIMEOUT)
 		{
 			status_handler = MODBUS_HANDLER_TIMEOUT;
 			break;
@@ -393,12 +388,6 @@ void ModBus_HandlerPacket(MB_handler_t *handler)
 				error = ModBus_ExecuteFC(handler);
 
 				status_handler = MODBUS_HANDLER_RESPONSE_TO_MASTER;
-				/*
-				if(error == MODBUS_OK)
-					status_handler = MODBUS_HANDLER_RESPONSE_TO_MASTER;
-				else
-					status_handler = MODBUS_HANDLER_ERROR;
-				*/
 
 				break;
 

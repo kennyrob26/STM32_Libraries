@@ -8,10 +8,20 @@
 #ifndef MODBUS_MODBUS_H_
 #define MODBUS_MODBUS_H_
 
-#include "stm32f4xx_hal.h"
+//#include "stm32f4xx_hal.h"
 
+#include <stdint.h>
+#include "string.h"
+
+#define CRC16_POLYNOMINAL 0xA001
+
+#ifndef BUFFER_TX_SIZE
 #define BUFFER_TX_SIZE 50
+#endif
+
+#ifndef BUFFER_RX_SIZE
 #define BUFFER_RX_SIZE 50
+#endif
 
 
 #define HANDLER_TIMEOUT 2000
@@ -79,9 +89,11 @@ typedef struct
 {
 	uint8_t (*GetFlag)(void);
 	void (*ResetFlag)(void);
+	uint32_t (*GetTime)(void);
 	ModBus_Error_t (*TransmitPacket)(uint8_t *buffer, uint8_t size);
 	ModBus_Error_t (*ReceivePacket)(MB_handler_t *handler);
-}ModBus_Transport_t;
+
+}ModBus_Port_t;
 
 typedef struct
 {
@@ -117,7 +129,7 @@ typedef struct
 typedef struct _MB_handler_t
 {
 	uint8_t 					id;
-	ModBus_Transport_t 			transport;
+	ModBus_Port_t 				port;
 
 	uint32_t 					last_time;
 	ModBus_Packet_Parsed_t 		packet_info;
@@ -137,7 +149,7 @@ typedef struct _MB_handler_t
 
 uint16_t CRC16_calc(uint8_t *buffer, uint8_t buffer_size);
 
-void ModBus_Init(MB_handler_t *handler, ModBus_Transport_t *functions, ModBus_Table_t *table);
+void ModBus_Init(MB_handler_t *handler, ModBus_Port_t *functions, ModBus_Table_t *table);
 
 void ModBus_Handler(MB_handler_t *handler);
 ModBus_Error_t ModBus_ResponseToMaster(MB_handler_t *handler, ModBus_Error_t response_ok);

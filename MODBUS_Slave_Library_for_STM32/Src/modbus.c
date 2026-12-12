@@ -100,8 +100,6 @@ ModBus_Error_t ModBus_ResponseToMaster(MB_handler_t *handler, ModBus_Error_t res
 			break;
 	}
 
-
-
 }
 
 static inline uint16_t calc_quantity(uint8_t *data_payload)
@@ -403,112 +401,33 @@ void ModBus_HandlerPacket(MB_handler_t *handler)
 				error = ModBus_ResponseToMaster(handler, error);
 
 				if(error == MODBUS_OK)
-					status_handler = MODBUS_HANDLER_FINISHED;
+					status_handler = MODBUS_HANDLER_NOTIFY_TABLE_UPDATE;
+					//status_handler = MODBUS_HANDLER_FINISHED;
 				else
 					status_handler = MODBUS_HANDLER_ERROR;
 			break;
+
+			case MODBUS_HANDLER_NOTIFY_TABLE_UPDATE:
+				if(handler->port.TableUpdateCallback != NULL)
+					handler->port.TableUpdateCallback(handler);
+
+				status_handler = MODBUS_HANDLER_FINISHED;
+
+			break;
 			default:
 				break;
 		}
 	}
 }
 
-void ModBus_MountReceivedPacket(MB_handler_t *handler/*, MB_packet_t *packet_info*/)
+void ModBus_SetCallBackUpdateTable(MB_handler_t *handler, void (*callback)(MB_handler_t *handler))
 {
-	ModBus_Error_t error = MODBUS_OK;
+	if(handler == NULL || callback == NULL)
+		return;
 
-	ModBus_FillPacketInfo(handler);
-
-	if(ModBus_ValidadeCRC(handler) == 1)
-	{
-		switch (handler->packet_info.function_code)
-		{
-			case FC01:
-			case FC02:
-			case FC03:
-			case FC04:
-				ModBus_ReadTable(handler);
-			break;
-
-			case FC05:
-				if(handler->packet_info.start_address < handler->table.coils_size)
-					handler->table.coils[handler->packet_info.start_address] = handler->buffer_rx[4];
-				else
-					error = MODBUS_ERROR_INVALID_TABLE_INDEX;
-
-
-				handler->response_size = 6;
-				memcpy(handler->buffer_tx, handler->buffer_rx, handler->response_size);
-
-			break;
-
-			case FC06:
-				if(handler->packet_info.start_address < sizeof(handler->table.holding_registers))
-				{
-					handler->table.holding_registers[handler->packet_info.start_address] = (handler->buffer_rx[4] << 8);
-					handler->table.holding_registers[handler->packet_info.start_address] |= handler->buffer_rx[5];
-				}
-				else
-					error = MODBUS_ERROR_INVALID_TABLE_INDEX;
-
-				handler->response_size = 6;
-				memcpy(handler->buffer_tx, handler->buffer_rx, handler->response_size);
-
-			break;
-
-			case FC15:
-				handler->packet_info.quantity = calc_quantity(handler->buffer_rx);
-				handler->packet_info.byte_count = handler->buffer_rx[6];
-
-				uint8_t mask;
-
-				for(uint16_t j=0; j<handler->packet_info.byte_count; j++)
-				{
-					uint16_t index = handler->packet_info.start_address + (j * 8);
-
-					for(uint16_t i=0; i<8; i++)
-					{
-						mask = (1<<i);
-
-						handler->table.coils[index + i]  = ((handler->buffer_rx[j+7] & mask) > 0);
-					}
-				}
-
-				handler->response_size = 6;
-				memcpy(handler->buffer_tx, handler->buffer_rx, handler->response_size);
-
-				break;
-
-			case FC16:
-				handler->packet_info.quantity = calc_quantity(handler->buffer_rx);
-				handler->packet_info.byte_count = handler->buffer_rx[6];
-
-				for(uint8_t i=0; i<handler->packet_info.quantity; i++)
-				{
-					uint8_t high_byte_index = (i * 2) + 3;
-					uint8_t low_byte_index  = high_byte_index + 1;
-
-					handler->table.holding_registers[handler->packet_info.start_address + i]  = ((handler->buffer_rx[high_byte_index + 4]) << 8);
-					handler->table.holding_registers[handler->packet_info.start_address + i]  |= (handler->buffer_rx[low_byte_index  + 4]);
-				}
-
-				handler->response_size = 6;
-				memcpy(handler->buffer_tx, handler->buffer_rx, handler->response_size);
-
-			break;
-			default:
-				break;
-		}
-
-		ModBus_ResponseToMaster(handler, error);
-
-	}
+	handler->port.TableUpdateCallback = callback;
 }
 
-void ModBus_NewTabele(ModBus_Table_t *table)
-{
-
-}
 
 
 

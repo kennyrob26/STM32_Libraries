@@ -13,6 +13,8 @@
 #include <stdint.h>
 #include "string.h"
 
+#include "modbus_conf.h"
+
 #define CRC16_POLYNOMINAL 0xA001
 
 #define MODBUS_MAX_PACKET_SIZE  256
@@ -31,12 +33,11 @@
 	#define BUFFER_TX_SIZE MODBUS_MAX_PACKET_SIZE
 #endif
 
-#define HANDLER_TIMEOUT 2000
+#ifndef HANDLER_TIMEOUT
+	#define HANDLER_TIMEOUT 2000
+#endif
 
 #define SWAP16(x) (((x) >> 8) | ((x) << 8))
-
-
-
 
 
 typedef struct _MB_handler_t MB_handler_t;
@@ -49,6 +50,7 @@ typedef enum
 	MODBUS_HANDLER_CHECK_CRC        	= 2,
 	MODBUS_HANDLER_EXECUTE_FC       	= 3,
 	MODBUS_HANDLER_RESPONSE_TO_MASTER 	= 4,
+	MODBUS_HANDLER_NOTIFY_TABLE_UPDATE 	= 5,
 
 	MODBUS_HANDLER_FINISHED             = 200,
 	MODBUS_HANDLER_TIMEOUT              = 201,
@@ -99,6 +101,7 @@ typedef struct
 	uint32_t (*GetTime)(void);
 	ModBus_Error_t (*TransmitPacket)(uint8_t *buffer, uint8_t size);
 	ModBus_Error_t (*ReceivePacket)(MB_handler_t *handler);
+	void (*TableUpdateCallback)(MB_handler_t *handler);
 
 }ModBus_Port_t;
 
@@ -167,7 +170,7 @@ ModBus_Error_t ModBus_ReadTable(MB_handler_t *handler);
 ModBus_Error_t ModBus_ExecuteFC(MB_handler_t *handler);
 void ModBus_HandlerPacket(MB_handler_t *handler);
 
-void ModBus_MountReceivedPacket(MB_handler_t *handler);
+void ModBus_SetCallBackUpdateTable(MB_handler_t *handler, void (*callback)(MB_handler_t *handler));
 
 
 #define MODBUS_NEW_TABLE(name, coils_n, discret_inputs_n, holding_registers_n, input_registers_n) 				\

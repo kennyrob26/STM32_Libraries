@@ -21,6 +21,7 @@ static ModBus_Error_t port_ModBusReceive(MB_handler_t *handler)
 {
 	memcpy(handler->buffer_rx, max485_handler.buffer_rx, max485_handler.rx_size);
 	handler->packet_size = max485_handler.rx_size;
+	handler->packet_info.packet_size = handler->packet_size;
 
 	return MODBUS_OK;
 }
@@ -40,6 +41,11 @@ static uint32_t port_ModBusGetTime(void)
 	return HAL_GetTick();
 }
 
+static void port_CallBack(MB_handler_t *handler)
+{
+	//Callback
+}
+
 void modbus_port_init(MB_handler_t *handler, ModBus_Table_t *table)
 {
 
@@ -50,6 +56,7 @@ void modbus_port_init(MB_handler_t *handler, ModBus_Table_t *table)
 			.GetFlag		= port_ModBusGetFlag,
 			.ResetFlag    	= port_ModBusResetFlag,
 			.GetTime      	= port_ModBusGetTime,
+			//.TableUpdateCallback = port_CallBack,
 	};
 
 	ModBus_Init(handler, &functions, table);

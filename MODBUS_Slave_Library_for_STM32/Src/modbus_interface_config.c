@@ -43,11 +43,29 @@ static uint32_t port_ModBusGetTime(void)
 
 static void port_CallBack(MB_handler_t *handler)
 {
-	//Callback
+	//Callback Example
+	switch (handler->packet_info.function_code)
+	{
+		case FC05:
+		case FC15:
+			//coils have been updated
+		break;
+		case FC06:
+		case FC16:
+			//registers have been updated
+		break;
+
+		default:
+			break;
+	}
 }
 
-void modbus_port_init(MB_handler_t *handler, ModBus_Table_t *table)
+void modbus_port_init(MB_handler_t *handler, uint8_t slave_id, ModBus_Table_t *table)
 {
+	uint16_t size = MODBUS_TABLE_SIZE(table);
+
+	if(table == NULL || size == 0)
+		return;
 
 	ModBus_Port_t functions =
 	{
@@ -59,6 +77,9 @@ void modbus_port_init(MB_handler_t *handler, ModBus_Table_t *table)
 			//.TableUpdateCallback = port_CallBack,
 	};
 
-	ModBus_Init(handler, &functions, table);
+	handler->port 	  = functions;
+	handler->table    = *table;
+
+	ModBus_Init(handler, slave_id, table);
 
 }

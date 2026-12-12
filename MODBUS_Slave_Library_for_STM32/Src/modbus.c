@@ -38,9 +38,9 @@ uint16_t CRC16_calc(uint8_t *buffer, uint8_t buffer_size)
     return buffer_crc;
 }
 
-void ModBus_Init(MB_handler_t *handler, ModBus_Port_t *functions, ModBus_Table_t *table)
+void ModBus_Init(MB_handler_t *handler, uint8_t slave_id, ModBus_Table_t *table)
 {
-	if(handler == NULL || functions == NULL)
+	if(handler == NULL)
 		return;
 
 	uint16_t size = MODBUS_TABLE_SIZE(table);
@@ -48,8 +48,10 @@ void ModBus_Init(MB_handler_t *handler, ModBus_Port_t *functions, ModBus_Table_t
 	if(table == NULL || size == 0)
 		return;
 
-	handler->port = *functions;
-	handler->table    = *table;
+	handler->id = slave_id;
+
+//	handler->port = *functions;
+//	handler->table    = *table;
 
 }
 

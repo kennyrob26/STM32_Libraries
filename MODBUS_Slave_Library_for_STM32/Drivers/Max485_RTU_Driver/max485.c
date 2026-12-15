@@ -7,9 +7,9 @@
 
 #include "max485.h"
 
+#if USE_MAX485_DRIVER == 1
+
 MAX_handler_t max485_handler;
-
-
 
 void Max_HandlerConfig(	UART_HandleTypeDef* huart, GPIO_TypeDef* gpio_port, uint16_t gpio_pin)
 {
@@ -62,6 +62,8 @@ void Max485_TransmitPacket(uint8_t *buffer, uint8_t size)
 	HAL_GPIO_WritePin(max485_handler.gpio_port, max485_handler.gpio_pin, 0);
 
 }
+
+#endif
 
 
 

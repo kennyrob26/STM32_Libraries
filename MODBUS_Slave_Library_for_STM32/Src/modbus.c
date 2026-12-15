@@ -8,10 +8,6 @@
 #include "modbus.h"
 
 
-
-
-
-
 uint16_t CRC16_calc(uint8_t *buffer, uint8_t buffer_size)
 {
     uint16_t buffer_crc = 0xFFFF;
